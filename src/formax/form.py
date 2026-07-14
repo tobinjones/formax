@@ -42,6 +42,23 @@ class Measure(eqx.Module):
     on_fail: str = eqx.field(static=True)  # "error" | "nan", for detJ checks
 
 
+class FacetMeasure(eqx.Module):
+    """A tagged static facet subset: incidence plus a quadrature degree.
+
+    One type; what varies is which facets the phase-1 builder selects —
+    ds() picks tagged exterior facets, interface() (a later plan) picks
+    one-sided interior facets. No frozen flag and no batch_size: freezing
+    stays per-volume-measure, and the boundary is O(sqrt(n_cells)) — a
+    plain vmap needs no chunking.
+    """
+
+    name: str = eqx.field(static=True)  # gmsh tag; the PerRegion key
+    facet_cell: StaticArray = eqx.field(static=True)  # (n_f,) owning cell
+    facet_loc: StaticArray = eqx.field(static=True)  # (n_f,) in {0, 1, 2}
+    degree: int | None = eqx.field(static=True)  # None -> resolved by Problem
+    on_fail: str = eqx.field(static=True)  # "error" | "nan", degenerate facets
+
+
 def dx(
     groups: Groups,
     name: str,
@@ -73,6 +90,33 @@ def dx(
         degree=degree,
         frozen=frozen,
         batch_size=batch_size,
+        on_fail=on_fail,
+    )
+
+
+def ds(
+    groups: Groups, name: str, *, degree: int | None = None, on_fail: str = "error"
+) -> FacetMeasure:
+    """An exterior-boundary measure over one named facet group.
+
+    Args:
+        groups: Named index sets from build_space.
+        name: Facet group name; unknown names raise listing what exists.
+        degree: Quadrature degree; None defers to the fields' default.
+        on_fail: "error" raises on a degenerate (zero-length) facet; "nan"
+            poisons only the offending value.
+
+    Returns:
+        The FacetMeasure.
+    """
+    if name not in groups.facets:
+        raise KeyError(f"unknown facet group '{name}'. Available: {sorted(groups.facets)}")
+    fg = groups.facets[name]
+    return FacetMeasure(
+        name=name,
+        facet_cell=StaticArray(fg[:, 0]),
+        facet_loc=StaticArray(fg[:, 1]),
+        degree=degree,
         on_fail=on_fail,
     )
 
@@ -169,18 +213,20 @@ class Term(eqx.Module):
     retrigger compilation.
     """
 
-    measure: Measure
+    measure: Measure | FacetMeasure
     integrand: Callable = eqx.field(static=True)
     fields: tuple[str, ...] = eqx.field(static=True)
     is_energy: bool = eqx.field(static=True)
 
 
-def energy(integrand: Callable, measure: Measure, *, fields: tuple[str, ...]) -> Term:
+def energy(
+    integrand: Callable, measure: Measure | FacetMeasure, *, fields: tuple[str, ...]
+) -> Term:
     """An energy Term: the integrand returns a pointwise density."""
     return Term(measure=measure, integrand=integrand, fields=fields, is_energy=True)
 
 
-def flux(integrand: Callable, measure: Measure, *, fields: tuple[str, ...]) -> Term:
+def flux(integrand: Callable, measure: Measure | FacetMeasure, *, fields: tuple[str, ...]) -> Term:
     """A flux Term: the integrand returns ((f_i, F_i), ...) per field."""
     return Term(measure=measure, integrand=integrand, fields=fields, is_energy=False)
 
@@ -309,7 +355,8 @@ class Problem(eqx.Module):
         deg = term.measure.degree
         if deg is None:
             deg = max(fs.element.default_quad_degree for fs in spaces.values())
-        cell_ids = term.measure.cells.a
+        m = term.measure
+        cell_ids = m.cells.a if isinstance(m, Measure) else m.facet_cell.a
         return _TermPlan(
             term=term,
             ref=tabulate(P1, deg),

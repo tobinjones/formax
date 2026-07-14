@@ -15,11 +15,14 @@ import pytest
 
 from formax import (
     P1,
+    P2,
     Constraints,
     PerRegion,
     Problem,
     assemble_scalar,
     build_space,
+    disk,
+    ds,
     dx,
     energy,
     flux,
@@ -34,11 +37,14 @@ from tests import util
 
 PUBLIC_API = [
     "P1",
+    "P2",
     "Constraints",
     "PerRegion",
     "Problem",
     "assemble_scalar",
     "build_space",
+    "disk",
+    "ds",
     "dx",
     "energy",
     "flux",
@@ -51,11 +57,14 @@ PUBLIC_API = [
 ]
 _USED = (
     P1,
+    P2,
     Constraints,
     PerRegion,
     Problem,
     assemble_scalar,
     build_space,
+    disk,
+    ds,
     dx,
     energy,
     flux,
@@ -96,8 +105,8 @@ def w_minus_f(q, p):
     return -2 * jnp.pi**2 * jnp.sin(jnp.pi * q.x[0]) * jnp.sin(jnp.pi * q.x[1])
 
 
-def _mms(n):
-    space, groups, coords0 = build_space(unit_square(n, n), P1)
+def _mms(n, element=P1):
+    space, groups, coords0 = build_space(unit_square(n, n), element)
     cons = {"u": Constraints.build(space, groups, dirichlet=dict.fromkeys(util.SIDES, 0.0))}
     problem = Problem(
         fields={"u": space},
@@ -105,7 +114,7 @@ def _mms(n):
         terms=(energy(w_mms, dx(groups, "domain", degree=4), fields=("u",)),),
     )
     u = solve(problem, coords0, {})["u"]
-    x = onp.asarray(coords0)
+    x = onp.asarray(space.dof_coords(coords0))
     exact = onp.sin(onp.pi * x[:, 0]) * onp.sin(onp.pi * x[:, 1])
     return problem, coords0, u, float(jnp.abs(u - exact).max())
 
@@ -114,6 +123,25 @@ def test_mms_converges_at_second_order():
     *_, e8 = _mms(8)
     *_, e16 = _mms(16)
     assert 3.0 < e8 / e16 < 5.5  # P1 nodal error shrinks ~4x per halving
+
+
+def test_p2_mms_converges_at_third_order_or_better():
+    *_, e8 = _mms(8, P2)
+    *_, e16 = _mms(16, P2)
+    assert e8 / e16 > 6.0  # O(h^3) says 8x; superconvergence may beat it
+
+
+def test_p2_gradient_wrt_material_constant_matches_finite_differences():
+    data = util.perturbed_unit_square(4, 4, seed=13)
+    problem, *_, coords0, _ = util.poisson_problem(data, element=P2)
+
+    def obj(nu):
+        return jnp.sum(solve(problem, coords0, {"nu": nu, "J": 1.0})["u"] ** 2)
+
+    g = float(jax.grad(obj)(1.5))
+    h = 1e-5
+    fd = (obj(1.5 + h) - obj(1.5 - h)) / (2 * h)
+    assert abs(g - float(fd)) < 1e-6 * max(1.0, abs(float(fd)))
 
 
 def test_dirichlet_reactions_balance_the_source():

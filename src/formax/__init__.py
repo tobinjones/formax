@@ -10,19 +10,22 @@ your program before solving — the library itself never mutates config.
 
 from formax.assemble import assemble_scalar, residual, residual_full
 from formax.constraints import Constraints, prolong, restrict
-from formax.elements import P1
-from formax.form import PerRegion, Problem, dx, energy, flux
-from formax.mesh import unit_square
+from formax.elements import P1, P2
+from formax.form import PerRegion, Problem, ds, dx, energy, flux
+from formax.mesh import disk, unit_square
 from formax.solver import solve
 from formax.space import build_space
 
 __all__ = [
     "P1",
+    "P2",
     "Constraints",
     "PerRegion",
     "Problem",
     "assemble_scalar",
     "build_space",
+    "disk",
+    "ds",
     "dx",
     "energy",
     "flux",

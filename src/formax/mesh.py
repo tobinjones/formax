@@ -103,3 +103,59 @@ def unit_square(nx: int, ny: int) -> MeshData:
         cell_groups={"domain": onp.arange(len(cells))},
         facet_groups={name: bnd[mask] for name, mask in sides.items()},
     )
+
+
+def disk(regions: dict[str, float], n_theta: int, n_rings: dict[str, int]) -> MeshData:
+    """Structured polar disk of concentric annular regions.
+
+    Vertex 0 is the center; each ring carries n_theta vertices. Region
+    boundaries fall exactly on rings, so the cell groups are exact by
+    construction — no centroid classification. Ring radii are linearly
+    spaced within each region. The rim is the facet group "outer".
+
+    Args:
+        regions: Region name -> outer radius, in increasing order; the
+            first region includes the center.
+        n_theta: Number of vertices per ring (and center-fan cells).
+        n_rings: Region name -> number of radial cell layers in it.
+
+    Returns:
+        A MeshData with n_theta * (2 * total_rings - 1) CCW cells.
+    """
+    radii_by_region = list(regions.items())
+    outer_radii = [r for _, r in radii_by_region]
+    if sorted(outer_radii) != outer_radii or min(outer_radii) <= 0:
+        raise ValueError(f"region radii must be positive and increasing: {regions}")
+    if set(n_rings) != set(regions):
+        raise ValueError(f"n_rings keys {sorted(n_rings)} != regions {sorted(regions)}")
+
+    radii, ring_region = [], []  # radius of ring i; region of the band ending there
+    r0 = 0.0
+    for name, r1 in radii_by_region:
+        radii.extend(onp.linspace(r0, r1, n_rings[name] + 1)[1:].tolist())
+        ring_region.extend([name] * n_rings[name])
+        r0 = r1
+
+    theta = 2 * onp.pi * onp.arange(n_theta) / n_theta
+    ring = onp.stack([onp.cos(theta), onp.sin(theta)], axis=1)
+    points = onp.concatenate([onp.zeros((1, 2))] + [r * ring for r in radii])
+
+    cells, cell_region = [], []
+    for j in range(n_theta):  # center fan: ring 0
+        cells.append([0, 1 + j, 1 + (j + 1) % n_theta])
+        cell_region.append(ring_region[0])
+    for i in range(1, len(radii)):  # band between rings i-1 and i
+        inner, outer = 1 + (i - 1) * n_theta, 1 + i * n_theta
+        for j in range(n_theta):
+            jn = (j + 1) % n_theta
+            cells.append([inner + j, outer + j, outer + jn])
+            cells.append([inner + j, outer + jn, inner + jn])
+            cell_region += [ring_region[i], ring_region[i]]
+    cells = onp.array(cells)
+    cell_region = onp.array(cell_region)
+    return MeshData(
+        points=points,
+        cells=cells,
+        cell_groups={name: onp.nonzero(cell_region == name)[0] for name in regions},
+        facet_groups={"outer": _boundary_facets(cells)},
+    )

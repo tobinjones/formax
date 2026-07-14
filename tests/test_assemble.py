@@ -16,6 +16,7 @@ from formax import (
     prolong,
     residual,
 )
+from formax.elements import P2
 from formax.mesh import MeshData
 from tests import util
 
@@ -49,10 +50,11 @@ def test_hand_integrable_single_triangle():
     assert float(work) == pytest.approx(-2.0 / 6.0, abs=1e-15)  # -J int x
 
 
-def test_grad_consistency_on_a_perturbed_mesh():
+@pytest.mark.parametrize("element", [P1, P2])
+def test_grad_consistency_on_a_perturbed_mesh(element):
     """THE invariant: grad(assemble_scalar . prolong) == residual."""
     data = util.perturbed_unit_square(6, 6, seed=1)
-    problem, space, _, coords0, params = util.poisson_problem(data)
+    problem, space, _, coords0, params = util.poisson_problem(data, element=element)
     cons = problem.cons["u"]
     free = {"u": jnp.asarray(onp.random.default_rng(2).normal(size=cons.n_free))}
 

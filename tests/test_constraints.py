@@ -7,12 +7,13 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from formax import P1, Constraints, build_space, prolong, restrict, unit_square
+from formax.elements import P2
 
 NX, NY = 4, 3
 
 
-def _setup(dirichlet):
-    space, groups, coords0 = build_space(unit_square(NX, NY), P1)
+def _setup(dirichlet, element=P1):
+    space, groups, coords0 = build_space(unit_square(NX, NY), element)
     return space, coords0, Constraints.build(space, groups, dirichlet=dirichlet)
 
 
@@ -57,15 +58,17 @@ def test_unknown_group_lists_available_names():
         _setup({"outer": 0.0})
 
 
-def test_round_trip_restrict_prolong():
-    space, coords0, cons = _setup({"left": 0.0, "top": 0.0})
+@pytest.mark.parametrize("element", [P1, P2])
+def test_round_trip_restrict_prolong(element):
+    space, coords0, cons = _setup({"left": 0.0, "top": 0.0}, element)
     u = jnp.arange(1.0, cons.n_free + 1)
     assert (restrict(prolong(u, coords0, space, cons, {}), cons) == u).all()
 
 
+@pytest.mark.parametrize("element", [P1, P2])
 @given(st.integers(0, 2**32 - 1))
-def test_restrict_is_the_adjoint_of_prolong(seed):
-    space, coords0, cons = _setup({"left": 0.0, "right": 0.0})
+def test_restrict_is_the_adjoint_of_prolong(element, seed):
+    space, coords0, cons = _setup({"left": 0.0, "right": 0.0}, element)
     rng = onp.random.default_rng(seed)
     u = jnp.asarray(rng.normal(size=cons.n_free))
     r = jnp.asarray(rng.normal(size=space.n_dofs))
@@ -82,3 +85,24 @@ def test_restrict_matches_naive_scatter_bitwise():
     naive = onp.zeros(cons.n_free)
     onp.add.at(naive, src[src >= 0], (cons.sign.a * r)[src >= 0])
     assert (onp.asarray(restrict(jnp.asarray(r), cons)) == naive).all()
+
+
+# ---- P2 ----------------------------------------------------------------------
+def test_p2_boundary_fixes_vertex_and_edge_dofs():
+    space, _, cons = _setup({"left": 0.0}, P2)
+    assert len(cons.fixed_idx.a) == (NY + 1) + NY  # wall vertices + wall edges
+    assert cons.n_free == space.n_dofs - (NY + 1) - NY
+
+
+def test_p2_callable_values_hit_the_midpoints():
+    space, coords0, cons = _setup({"left": linear_in_y}, P2)
+    u = prolong(jnp.zeros(cons.n_free), coords0, space, cons, {})
+    xd = onp.asarray(space.dof_coords(coords0))
+    left = xd[:, 0] == 0
+    assert left[len(onp.asarray(coords0)) :].any()  # midpoint rows included
+    assert onp.allclose(onp.asarray(u)[left], xd[left, 1])
+
+
+def test_p2_conflicting_corner_values_are_loud():
+    with pytest.raises(ValueError, match="conflicting Dirichlet"):
+        _setup({"bottom": 0.0, "left": 1.0}, P2)

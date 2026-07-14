@@ -35,7 +35,7 @@ def perturbed_unit_square(nx: int, ny: int, seed: int = 0, amp: float = 0.25):
     return replace(data, points=pts)
 
 
-def poisson_problem(data=None, batch_size=None, nu=1.0, j=1.0):
+def poisson_problem(data=None, batch_size=None, nu=1.0, j=1.0, element=P1):
     """A Poisson problem with homogeneous Dirichlet walls on all sides.
 
     Returns:
@@ -43,7 +43,7 @@ def poisson_problem(data=None, batch_size=None, nu=1.0, j=1.0):
     """
     if data is None:
         data = unit_square(4, 4)
-    space, groups, coords0 = build_space(data, P1)
+    space, groups, coords0 = build_space(data, element)
     cons = {"u": Constraints.build(space, groups, dirichlet=dict.fromkeys(SIDES, 0.0))}
     problem = Problem(
         fields={"u": space},

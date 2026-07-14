@@ -7,7 +7,7 @@ and constant-fixing later; restrict is P^T, so the reduced Jacobian is
 P^T J P and SPD survives (PHILOSOPHY appendix).
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 import equinox as eqx
 import jax
@@ -15,8 +15,8 @@ import jax.numpy as jnp
 import numpy as onp
 from jaxtyping import Array, Float, PyTree
 
-from formax.mesh import Groups, facet_vertices
-from formax.space import Coords, FunctionSpace
+from formax.mesh import Groups
+from formax.space import Coords, FunctionSpace, facet_dofs
 from formax.statics import StaticArray
 
 Dofs = Float[Array, "n_dofs"]
@@ -62,20 +62,21 @@ class Constraints(eqx.Module):
         space: FunctionSpace,
         groups: Groups,
         *,
-        dirichlet: dict[str, DirichletValue],
+        dirichlet: Mapping[str, DirichletValue],
         periodic: dict[str, int] | None = None,
         fix_constant: bool = False,
     ) -> "Constraints":
         """Phase 1: resolve tagged facet groups to fixed dofs.
 
         Args:
-            space: The field's space (P1 in this plan: facet dofs are its
-                vertices).
+            space: The field's space. A tagged curve contributes vertex
+                dofs, and for P2 its edge dofs too.
             groups: Named index sets from build_space.
             dirichlet: Group name -> value. A scalar fixes the dof to that
                 constant; a callable is (x, params) -> values, evaluated at
-                the (moving) dof positions. Conflicting values at shared
-                dofs raise; equal values merge.
+                the (moving) dof positions — for P2 this interpolates the
+                boundary trace at edge midpoints, standard. Conflicting
+                values at shared dofs raise; equal values merge.
             periodic: Not yet implemented (plan 002+).
             fix_constant: Not yet implemented (plan 002+).
 
@@ -86,8 +87,6 @@ class Constraints(eqx.Module):
             raise NotImplementedError("periodic tying lands in a later plan")
         if fix_constant:
             raise NotImplementedError("constant fixing lands in a later plan")
-        if space.element.name != "P1":
-            raise NotImplementedError(f"boundary dofs for {space.element.name}")
 
         claim: dict[int, str] = {}  # dof id -> group that fixed it
         for name, spec in dirichlet.items():
@@ -95,8 +94,7 @@ class Constraints(eqx.Module):
                 raise NotImplementedError("per-component Dirichlet tuples need vec > 1")
             if name not in groups.facets:
                 raise KeyError(f"unknown facet group '{name}'. Available: {sorted(groups.facets)}")
-            verts = facet_vertices(space.cells.a, groups.facets[name])
-            for dof in onp.unique(verts).tolist():
+            for dof in facet_dofs(space, groups.facets[name]).tolist():
                 other = claim.get(dof)
                 if other is not None and not _compatible(dirichlet[other], spec):
                     raise ValueError(

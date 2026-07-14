@@ -39,6 +39,8 @@ target-version = "py313"
 # The closed kernel convention fixes signatures, so test kernels have
 # unused arguments by design.
 "tests/**" = ["ARG"]
+# A is the magnetic vector potential's one true name (EXAMPLE.py mirrors).
+"tests/test_wire.py" = ["N803", "N806"]
 
 [tool.ruff.lint]
 select = [

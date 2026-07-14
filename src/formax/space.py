@@ -10,7 +10,7 @@ import numpy as onp
 from jaxtyping import Array, Float
 
 from formax.elements import LOCAL_FACET_VERTS, P1, Element
-from formax.mesh import Groups, MeshData
+from formax.mesh import Groups, MeshData, facet_vertices
 from formax.statics import StaticArray
 
 Coords = Float[Array, "n_verts 2"]
@@ -27,11 +27,17 @@ class FunctionSpace(eqx.Module):
     n_dofs: int = eqx.field(static=True)
 
     def dof_coords(self, coords: Coords) -> Float[Array, "n_dofs 2"]:
-        """Positions of this space's dofs, derived in-trace from coords."""
+        """Positions of this space's dofs, derived in-trace from coords.
+
+        P2 midpoints assume straight edges — part of the isoparametric
+        seam (PHILOSOPHY §5)."""
         if self.element.name == "P1":
             return coords
         if self.element.name == "P0":
             return coords[jnp.asarray(self.cells.a)].mean(axis=1)
+        if self.element.name == "P2":
+            mid = coords[jnp.asarray(self.edges.a)].mean(axis=1)
+            return jnp.concatenate([coords, mid])
         raise NotImplementedError(f"dof_coords for {self.element.name}")
 
 
@@ -61,12 +67,18 @@ def build_space(data: MeshData, element: Element = P1) -> tuple[FunctionSpace, G
     cells = onp.ascontiguousarray(data.cells, dtype=onp.int64)
     _check_ccw(data.points, cells)
     edge_pairs = onp.sort(cells[:, LOCAL_FACET_VERTS].reshape(-1, 2), axis=1)
-    edges = onp.unique(edge_pairs, axis=0)
+    edges, edge_of = onp.unique(edge_pairs, axis=0, return_inverse=True)
     n_verts = len(data.points)
     if element.name == "P1":
         dofmap, n_dofs = cells, n_verts
     elif element.name == "P0":
         dofmap, n_dofs = onp.arange(len(cells))[:, None], len(cells)
+    elif element.name == "P2":
+        # Edge dof 3+k sits on local facet k; edge_of follows edge_pairs'
+        # (cell, local facet) order, so a reshape is the whole lookup.
+        edge_dofs = n_verts + edge_of.reshape(len(cells), 3)
+        dofmap = onp.concatenate([cells, edge_dofs], axis=1)
+        n_dofs = n_verts + len(edges)
     else:
         raise NotImplementedError(f"build_space for {element.name}")
     space = FunctionSpace(
@@ -84,6 +96,29 @@ def build_space(data: MeshData, element: Element = P1) -> tuple[FunctionSpace, G
         periodic=list(data.periodic),
     )
     return space, groups, jnp.asarray(data.points)
+
+
+def facet_dofs(space: FunctionSpace, facets: onp.ndarray) -> onp.ndarray:
+    """Dof ids touched by (cell, local_facet) rows, sorted and unique.
+
+    This is the one place the "a tagged curve contributes vertex AND edge
+    dofs" rule lives: P1 facets touch their two vertices; P2 facets add
+    the edge dof (local dof 3+k on facet k).
+
+    Args:
+        space: The field's space.
+        facets: (n_f, 2) array of (cell, local_facet) rows.
+
+    Returns:
+        (n,) sorted unique dof ids.
+    """
+    verts = facet_vertices(space.cells.a, facets)
+    if space.element.name == "P1":
+        return onp.unique(verts)
+    if space.element.name == "P2":
+        edge = space.dofmap.a[facets[:, 0], 3 + facets[:, 1]]
+        return onp.unique(onp.concatenate([verts.ravel(), edge]))
+    raise NotImplementedError(f"facet dofs for {space.element.name}")
 
 
 def _topology(fields: dict[str, FunctionSpace | None]) -> StaticArray:
