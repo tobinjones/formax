@@ -11,6 +11,10 @@ import jax
 jax.config.update("jax_enable_x64", True)
 ```
 
+The mesh adapters (`from_gmsh_model`, `from_gmsh_file`, `from_meshio`)
+need the `io` extra: `pip install formax[io]`. The core never imports
+gmsh or meshio.
+
 ## Developing
 
 ```

@@ -16,13 +16,21 @@ dependencies = [
     "optimistix>=0.1.0",
 ]
 
+[project.optional-dependencies]
+io = [
+    "gmsh>=4.15.2",
+    "meshio>=5.3.5",
+]
+
 [build-system]
 requires = ["uv_build>=0.11.6,<0.12.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "gmsh>=4.15.2",
     "hypothesis>=6.156.6",
+    "meshio>=5.3.5",
     "pytest>=9.1.1",
     "ruff>=0.15.21",
     "ty>=0.0.59",
@@ -39,8 +47,10 @@ target-version = "py313"
 # The closed kernel convention fixes signatures, so test kernels have
 # unused arguments by design.
 "tests/**" = ["ARG"]
-# A is the magnetic vector potential's one true name (EXAMPLE.py mirrors).
+# A is the magnetic vector potential's one true name (EXAMPLE.py mirrors);
+# test_example.py is EXAMPLE.py verbatim, I (current) and B_mag included.
 "tests/test_wire.py" = ["N803", "N806"]
+"tests/test_example.py" = ["E741", "N802", "N803", "N806"]
 
 [tool.ruff.lint]
 select = [

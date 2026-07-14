@@ -8,11 +8,13 @@ Run under float64: set ``jax.config.update("jax_enable_x64", True)`` in
 your program before solving — the library itself never mutates config.
 """
 
+from formax.adapters import from_gmsh_file, from_gmsh_model, from_meshio
 from formax.assemble import assemble_scalar, residual, residual_full
 from formax.constraints import Constraints, prolong, restrict
 from formax.elements import P1, P2
 from formax.form import PerRegion, Problem, ds, dx, energy, flux
 from formax.mesh import disk, unit_square
+from formax.probes import Probes
 from formax.solver import solve
 from formax.space import build_space
 
@@ -21,6 +23,7 @@ __all__ = [
     "P2",
     "Constraints",
     "PerRegion",
+    "Probes",
     "Problem",
     "assemble_scalar",
     "build_space",
@@ -29,6 +32,9 @@ __all__ = [
     "dx",
     "energy",
     "flux",
+    "from_gmsh_file",
+    "from_gmsh_model",
+    "from_meshio",
     "prolong",
     "residual",
     "residual_full",
