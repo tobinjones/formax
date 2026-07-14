@@ -15,6 +15,17 @@ The mesh adapters (`from_gmsh_model`, `from_gmsh_file`, `from_meshio`)
 need the `io` extra: `pip install formax[io]`. The core never imports
 gmsh or meshio.
 
+## Examples
+
+`examples/` holds literate, runnable walkthroughs. Start with the round-wire
+magnetostatics "hello world":
+
+```
+uv run python examples/round_wire_magnetostatics/round_wire.py
+```
+
+See `examples/round_wire_magnetostatics/README.md` for the theory.
+
 ## Developing
 
 ```

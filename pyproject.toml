@@ -51,6 +51,9 @@ target-version = "py313"
 # test_example.py is EXAMPLE.py verbatim, I (current) and B_mag included.
 "tests/test_wire.py" = ["N803", "N806"]
 "tests/test_example.py" = ["E741", "N802", "N803", "N806"]
+# Literate teaching examples mirror the physics notation (A, I, B, grad_A)
+# and must set jax x64 before importing formax (E402), as the README directs.
+"examples/**" = ["ARG", "E402", "E741", "N802", "N803", "N806", "N816"]
 
 [tool.ruff.lint]
 select = [
