@@ -2,8 +2,8 @@
 
 The operator (the residual and its JVPs) is pure and matrix-free; the
 linear solve is a pluggable backend; adjoints live once, above the
-backends, in the implicit-function-theorem wrapper optx supplies
-(PHILOSOPHY §9). We do not write our own Newton.
+backends, in the implicit-function-theorem wrapper optx supplies. We do
+not write our own Newton.
 """
 
 from typing import Any
@@ -69,8 +69,8 @@ def jacobi_preconditioner(
     """The default Jacobi (inverse-diagonal) preconditioner over free dofs.
 
     Built once per solve at the initial guess and wrapped in stop_gradient
-    — the stale-values licence of PHILOSOPHY §4: only convergence may
-    depend on a preconditioner, never the answer. restrict of the full
+    — a stale-values licence: only convergence may depend on a
+    preconditioner, never the answer. restrict of the full
     diagonal IS diag(P^T J P) up to the (standard, stated) Jacobi neglect
     of off-diagonal coupling: gather-form P with sign^2 = 1 sums each
     free dof's own diagonal entries. No zero-guard on the divide: a zero
@@ -119,14 +119,14 @@ def solve(
         linear_solver: Overrides the structure routing entirely — an
             explicit solver is the user's whole choice, so no Jacobi
             preconditioner is injected into it.
-        on_fail: "error" raises on non-convergence; "nan" lands in a later
-            plan.
+        on_fail: "error" raises on non-convergence; "nan" is not yet
+            implemented.
 
     Returns:
         {field: full dofs} at the solution.
     """
     if on_fail != "error":
-        raise NotImplementedError('on_fail="nan" lands in a later plan')
+        raise NotImplementedError('on_fail="nan" is not yet implemented')
     spaces = {n: fs for n, fs in problem.fields.items() if fs is not None}
     cons = {n: field_cons(problem.cons, n) for n in spaces}
     if u0 is None:
@@ -140,7 +140,7 @@ def solve(
             prec = jacobi_preconditioner(problem, coords, params, free0)
             linear_solver = _Preconditioned(lx.CG(rtol=rtol, atol=atol), prec)
     elif isinstance(problem.structure, Saddle):
-        raise NotImplementedError("Saddle routing lands in a later plan")
+        raise NotImplementedError("Saddle routing is not yet implemented")
     elif linear_solver is None:
         raise ValueError(
             "problem declares no structure (non-energy terms carry no "

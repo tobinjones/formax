@@ -1,11 +1,8 @@
-"""EXAMPLE.py, verbatim: the plan-003 acceptance test.
+"""Magnetostatics acceptance test: a round current-carrying wire.
 
-This file differs from LOCAL/design_docs/EXAMPLE.py in exactly three ways,
-checked by eye at review: the import line (`sketch` -> `formax`), asserts
-where it prints, and a parametrization over {P1, P2} (EXAMPLE uses P1; the
-P2 leg exercises the P2 dofmap and probe gradients on a genuinely
-unstructured mesh). Physics, mesh, kernels, and the two-phase structure
-are EXAMPLE.py's own:
+Asserts where the reference version prints, and parametrizes over {P1, P2}
+(the P2 leg exercises the P2 dofmap and probe gradients on a genuinely
+unstructured mesh):
 
     -div(nu grad A_z) = J_z,   A_z = 0 at r = R
     wire: radius a, uniform J_z = I / (pi a^2);  air: J_z = 0;  nu = 1/mu0.

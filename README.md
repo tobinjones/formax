@@ -33,6 +33,3 @@ uv run pytest
 uv run ruff check --fix . && uv run ruff format .
 uv run ty check
 ```
-
-Design docs live in `LOCAL/design_docs`; implementation plans in
-`LOCAL/plans`.

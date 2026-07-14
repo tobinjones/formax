@@ -130,8 +130,8 @@ def test_q_n_is_the_signed_outward_normal(side, expect):
 
 
 def test_boundary_length_shape_gradient_matches_finite_differences():
-    """Facet normals and lengths are pure functions of coords (PHILOSOPHY
-    §4): the shape derivative of a boundary integral needs no extra code."""
+    """Facet normals and lengths are pure functions of coords: the shape
+    derivative of a boundary integral needs no extra code."""
     problem, space, groups, coords0 = _load_problem()
     sol = {"u": jnp.zeros(space.n_dofs)}
     term = energy(w_one, ds(groups, "right", degree=1), fields=())

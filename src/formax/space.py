@@ -1,7 +1,7 @@
 """Function spaces: static dof bookkeeping over a fixed topology.
 
 A FunctionSpace has no dynamic fields — coordinates are an argument to
-every phase-2 function, never stored (PHILOSOPHY §3).
+every phase-2 function, never stored.
 """
 
 import equinox as eqx
@@ -30,7 +30,7 @@ class FunctionSpace(eqx.Module):
         """Positions of this space's dofs, derived in-trace from coords.
 
         P2 midpoints assume straight edges — part of the isoparametric
-        seam (PHILOSOPHY §5)."""
+        seam."""
         if self.element.name == "P1":
             return coords
         if self.element.name == "P0":
@@ -58,7 +58,7 @@ def build_space(data: MeshData, element: Element = P1) -> tuple[FunctionSpace, G
 
     Args:
         data: The neutral mesh schema from an adapter or builder.
-        element: The field element (P0 or P1 in this plan).
+        element: The field element (P0, P1, or P2).
 
     Returns:
         (space, groups, coords0) — reference coordinates are returned as a

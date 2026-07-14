@@ -1,8 +1,8 @@
 """Measures, kernel context, parameter markers, Terms, and Problem.
 
 A weak form is a tuple of integral Terms built by exactly two constructors,
-energy() and flux(). The kernel calling convention is closed
-(PHILOSOPHY §5), with one arity rule:
+energy() and flux(). The kernel calling convention is closed, with one
+arity rule:
 
     (u_1, Du_1, ..., u_k, Du_k, q, params)
 
@@ -46,8 +46,8 @@ class FacetMeasure(eqx.Module):
     """A tagged static facet subset: incidence plus a quadrature degree.
 
     One type; what varies is which facets the phase-1 builder selects —
-    ds() picks tagged exterior facets, interface() (a later plan) picks
-    one-sided interior facets. No frozen flag and no batch_size: freezing
+    ds() picks tagged exterior facets, interface() (not yet implemented)
+    picks one-sided interior facets. No frozen flag and no batch_size: freezing
     stays per-volume-measure, and the boundary is O(sqrt(n_cells)) — a
     plain vmap needs no chunking.
     """
@@ -124,9 +124,9 @@ def ds(
 class Q(eqx.Module):
     """Pointwise geometric context passed to every kernel.
 
-    Policy (PHILOSOPHY §5): pointwise geometric state lives on q — x
-    always, detJ on volumes, n on facets (plan 002) — added only ever
-    additively; quadrature weights and basis functions never do.
+    Policy: pointwise geometric state lives on q — x always, detJ on
+    volumes, n on facets — added only ever additively; quadrature weights
+    and basis functions never do.
     """
 
     x: Float[Array, "n_q 2"]
@@ -138,7 +138,7 @@ class Spatial(eqx.Module):
     """Parameter kind 2: a spatial callable evaluated at quadrature points.
 
     An explicit marker — the assembler never sniffs leaves for callability.
-    Lowering lands in a later plan.
+    Lowering is not yet implemented.
     """
 
     fn: Callable = eqx.field(static=True)
@@ -147,7 +147,7 @@ class Spatial(eqx.Module):
 class FieldData(eqx.Module):
     """Parameter kind 3: known dof data, lowered to (value, gradient) at
     quadrature points before the kernel runs. The space is required and
-    must share topology. Lowering lands in a later plan."""
+    must share topology. Lowering is not yet implemented."""
 
     dofs: Float[Array, "n_dofs"]
     space: FunctionSpace = eqx.field(static=True)
@@ -189,11 +189,11 @@ def _prepare_params(params: PyTree, measure_name: str) -> tuple[PyTree, PyTree]:
                     f"Available: {leaf.names}. Zeros are stated, never "
                     "assumed — or restrict the term that reads this "
                     "parameter to its own measure (the split-source "
-                    "pattern, PHILOSOPHY §6) so absent regions never lower."
+                    "pattern) so absent regions never lower."
                 )
             return leaf.values[leaf.names.index(measure_name)]
         if isinstance(leaf, Spatial | FieldData):
-            raise NotImplementedError("Spatial/FieldData lowering: later plan")
+            raise NotImplementedError("Spatial/FieldData lowering is not yet implemented")
         return leaf
 
     def axis(leaf: Any) -> int | None:
@@ -235,7 +235,7 @@ class Saddle(eqx.Module):
     """Structure declaration for symmetric-indefinite energy formulations.
 
     Names the field partition, which is also the block-preconditioner
-    interface (routing lands in a later plan).
+    interface (routing is not yet implemented).
     """
 
     primal: tuple[str, ...] = eqx.field(static=True)
@@ -245,7 +245,7 @@ class Saddle(eqx.Module):
 class _Scatter(eqx.Module):
     """Phase-1 deterministic-scatter product for one segment_sum consumer:
     perm is the stable argsort of the flattened target dof ids, ids the
-    ids in sorted order (PHILOSOPHY §7)."""
+    ids in sorted order."""
 
     perm: StaticArray = eqx.field(static=True)  # (n_c * n_b,)
     ids: StaticArray = eqx.field(static=True)  # (n_c * n_b,) sorted
@@ -294,8 +294,8 @@ class Problem(eqx.Module):
 
     structure is a user declaration of what the formulation guarantees:
     "spd" (inferred default for all-energy problems) routes to CG;
-    Saddle(...) routes to block solvers (later plan); None means no
-    guarantee and solve() requires an explicit linear_solver, loudly.
+    Saddle(...) routes to block solvers (not yet implemented); None means
+    no guarantee and solve() requires an explicit linear_solver, loudly.
     """
 
     fields: dict[str, FunctionSpace | None]

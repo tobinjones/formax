@@ -1,7 +1,7 @@
 """Test-session setup: float64 on, hypothesis profile registered.
 
-The library never mutates jax config (PHILOSOPHY §9); tests opt in here,
-before any formax import runs a trace.
+The library never mutates jax config; tests opt in here, before any
+formax import runs a trace.
 """
 
 import jax

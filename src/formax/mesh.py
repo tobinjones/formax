@@ -1,8 +1,8 @@
 """Phase-1 mesh data: the neutral ingestion schema and a built-in builder.
 
-Adapters (gmsh, meshio — later plans) produce MeshData; the core consumes
-it. Nothing here imports gmsh, and nothing here imports jax: this is all
-impure, host-side, runs-once setup.
+Adapters (gmsh, meshio) produce MeshData; the core consumes it. Nothing
+here imports gmsh, and nothing here imports jax: this is all impure,
+host-side, runs-once setup.
 """
 
 from dataclasses import dataclass, field
@@ -17,7 +17,7 @@ class PeriodicPair:
     """Matched node ids on a periodic boundary pair.
 
     No sign field on purpose: periodic vs anti-periodic is a physics choice,
-    declared at Constraints.build, never mesh data (PHILOSOPHY appendix).
+    declared at Constraints.build, never mesh data.
     """
 
     name: str

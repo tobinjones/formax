@@ -8,8 +8,8 @@ class StaticArray:
 
     Wrapping index arrays in StaticArray is what lets FunctionSpace and
     Problem be leafless AND hashable pytrees, so they pass through ``jax.jit``
-    as ordinary arguments (PHILOSOPHY §3). The hash is computed once at
-    construction because ``__hash__`` runs on every jit dispatch.
+    as ordinary arguments. The hash is computed once at construction
+    because ``__hash__`` runs on every jit dispatch.
 
     Attributes:
         a: The wrapped, read-only numpy array.

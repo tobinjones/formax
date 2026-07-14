@@ -1,11 +1,11 @@
 """Geometry from coordinates, and differentiable assembly of terms.
 
-Geometry is a pure function of the coords argument (PHILOSOPHY §4): nothing
-geometric is cached as state, so shape differentiability is a corollary of
-the architecture. Assembly is gather -> per-cell (or per-facet) kernel ->
+Geometry is a pure function of the coords argument: nothing geometric is
+cached as state, so shape differentiability is a corollary of the
+architecture. Assembly is gather -> per-cell (or per-facet) kernel ->
 sorted segment_sum per field; the pointwise prologue is one function per
 measure type with three consumers — the residual, the scalar assembler,
-and the Jacobi diagonal (PHILOSOPHY §7, §8).
+and the Jacobi diagonal.
 """
 
 from collections.abc import Callable
@@ -189,7 +189,7 @@ def _facet_kernel_inputs(x_e, loc, u_es, plan: _TermPlan):
 
 
 def _chunked_map(f: Callable, xs: PyTree, batch_size: int | None) -> PyTree:
-    """Memory-bounded per-cell map (PHILOSOPHY §7).
+    """Memory-bounded per-cell map.
 
     batch_size=None is a plain vmap. Otherwise fixed-shape chunking: the
     leading axis is padded to a multiple of batch_size by replicating the
@@ -346,7 +346,7 @@ def assemble_scalar(
     for plan in plans:
         t = plan.term
         if not t.is_energy:
-            raise NotImplementedError("flux functionals: later plan")
+            raise NotImplementedError("flux functionals are not yet implemented")
         p_q, p_axes = _prepare_params(params, t.measure.name)
         wq = jax.vmap(t.integrand, in_axes=(0,) * (2 * len(t.fields)) + (0, p_axes))
         surface = not isinstance(t.measure, Measure)
@@ -377,7 +377,7 @@ def _jacobi_diag(sol: Solution, coords: Coords, problem: Problem, params: PyTree
     — scattered through the same phase-1 sorted products, so it is as
     deterministic as the residual. The caller wraps it in stop_gradient:
     a preconditioner may use stale values because only convergence
-    depends on them; the answer does not (PHILOSOPHY §4, §9).
+    depends on them; the answer does not.
     """
     dt = jax.tree_util.tree_leaves(sol)[0].dtype
     diag = {n: jnp.zeros(fs.n_dofs, dtype=dt) for n, fs in problem.fields.items() if fs is not None}
@@ -386,7 +386,7 @@ def _jacobi_diag(sol: Solution, coords: Coords, problem: Problem, params: PyTree
         if not t.fields:
             continue  # purely geometric terms have no rows
         if not t.is_energy:
-            raise NotImplementedError("Jacobi diagonal for flux terms: later plan")
+            raise NotImplementedError("Jacobi diagonal for flux terms is not yet implemented")
         kernel = _lower_energy(t.integrand, len(t.fields))
         p_q, p_axes = _prepare_params(params, t.measure.name)
         local_rows = _local_rows_fn(kernel, plan, p_q, p_axes)

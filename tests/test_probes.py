@@ -2,7 +2,7 @@
 
 Exactness tests run on a perturbed mesh — structured meshes have
 symmetric per-cell Jacobians that hide transpose bugs in the gradient
-path (the plan-001 lesson, applied to the probe pipeline too).
+path.
 """
 
 import jax

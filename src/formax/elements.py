@@ -133,7 +133,7 @@ class ReferenceElement(eqx.Module):
 
     The geometry tables are the P1 hat functions at the same quadrature
     points, distinct from the field tables: the geometry basis is not a
-    slice of the field basis (PHILOSOPHY §5, the isoparametric seam).
+    slice of the field basis (the isoparametric seam).
     Facet tables embed a 1D Gauss rule (selected by the same degree) into
     each of the three local edges and carry the FULL basis — zeros where a
     function is unsupported on that edge — so downstream einsums stay

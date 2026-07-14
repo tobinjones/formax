@@ -1,4 +1,4 @@
-"""End-to-end acceptance: the plan-001 exit criteria.
+"""End-to-end acceptance test.
 
 Mirrors EXAMPLE.py minus gmsh: manufactured solution, Dirichlet reactions,
 per-region materials, and differentiation through the whole solve.

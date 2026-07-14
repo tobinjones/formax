@@ -4,7 +4,7 @@
 
 The gather+sign form of P covers Dirichlet now and (anti-)periodic tying
 and constant-fixing later; restrict is P^T, so the reduced Jacobian is
-P^T J P and SPD survives (PHILOSOPHY appendix).
+P^T J P and SPD survives.
 """
 
 from collections.abc import Callable, Mapping
@@ -77,16 +77,16 @@ class Constraints(eqx.Module):
                 the (moving) dof positions — for P2 this interpolates the
                 boundary trace at edge midpoints, standard. Conflicting
                 values at shared dofs raise; equal values merge.
-            periodic: Not yet implemented (plan 002+).
-            fix_constant: Not yet implemented (plan 002+).
+            periodic: Not yet implemented.
+            fix_constant: Not yet implemented.
 
         Returns:
             The Constraints for this field.
         """
         if periodic:
-            raise NotImplementedError("periodic tying lands in a later plan")
+            raise NotImplementedError("periodic tying is not yet implemented")
         if fix_constant:
-            raise NotImplementedError("constant fixing lands in a later plan")
+            raise NotImplementedError("constant fixing is not yet implemented")
 
         claim: dict[int, str] = {}  # dof id -> group that fixed it
         for name, spec in dirichlet.items():
@@ -156,7 +156,7 @@ def prolong(
 def restrict(r_full: Dofs, cons: Constraints) -> Float[Array, "n_free"]:
     """r_free = P^T r_full. Deterministic: the segment vector was argsorted
     in phase 1, so the hot path is a sorted segment_sum — no atomics, no
-    runtime sort (PHILOSOPHY §7). Fixed rows land in the discarded trailing
+    runtime sort. Fixed rows land in the discarded trailing
     segment."""
     sign = jnp.asarray(cons.sign.a)
     perm = jnp.asarray(cons.perm.a)

@@ -36,7 +36,7 @@ def _finish(
     local_facet) rows, and runs the loud diagnostics. Facet matching is
     by sorted vertex pair — orientation-independent — against the edge
     table of the *repaired* cells, so it cannot run before repair by
-    construction (SKETCH's ordering pin).
+    construction.
     """
     points = onp.asarray(points, dtype=onp.float64)
     if points.shape[1] == 3:
